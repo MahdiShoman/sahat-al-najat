@@ -2,9 +2,11 @@
   "name": "workspace",
   "version": "0.0.0",
   "license": "MIT",
+  "packageManager": "pnpm@10.34.9",
   "scripts": {
     "preinstall": "node scripts/ensure-pnpm.cjs",
     "build": "pnpm run typecheck && pnpm -r --if-present run build",
+    "build:arena": "pnpm --filter @workspace/tech-arena run build",
     "typecheck:libs": "tsc --build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
   },

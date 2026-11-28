@@ -1,0 +1,9 @@
+# Cloudflare Pages — انسخ هذه القيم في لوحة المشروع
+# Framework preset: None
+# Root directory: فارغ (جذر المستودع، لا مجلد اللعبة)
+# Build command: pnpm run build:arena
+# متغير بيئة للبناء: PNPM_VERSION = 10.34.9
+# إصدار Node يُقرأ تلقائياً من .node-version
+name = "sahat-al-najat"
+pages_build_output_dir = "./artifacts/tech-arena/dist/public"
+compatibility_date = "2026-11-28"
