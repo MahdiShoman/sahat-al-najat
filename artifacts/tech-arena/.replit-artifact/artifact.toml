@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "ساحة النجاة الرقمية"
+description = "لعبة تعليمية عربية لطلاب الصف السادس، تجمع بين تحديات التكنولوجيا والبرمجة والتقدم عبر مناطق لعبة مستقبلية، مع حفظ محلي للتقدم."
+version = "1.0.0"
+id = "artifacts/tech-arena"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22636
+
+[services.development]
+run = "pnpm --filter @workspace/tech-arena run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/tech-arena", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/tech-arena/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22636"
+BASE_PATH = "/"
