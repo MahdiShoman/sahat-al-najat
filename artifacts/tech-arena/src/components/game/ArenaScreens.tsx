@@ -166,7 +166,7 @@ export function MapScreen({ player, regions, bossUnlocked, activeRegionId, sound
           <span className="arena-stat"><Heart size={17} color="var(--coral)" /> <strong data-testid="text-player-hearts">{player.hearts}</strong></span>
         </div>
         <div className="arena-xp-meter" aria-label="التقدم نحو مستوى الخبرة التالي" data-testid="xp-progress">
-          <div className="arena-xp-labels"><span>التقدم في الخبرة</span><span>{xpInLevel} / 240 XP</span></div>
+          <div className="arena-xp-labels"><span>التقدم في الخبرة</span><span dir="ltr" data-testid="text-xp-in-level">{xpInLevel} / 240 XP</span></div>
           <div className="arena-progress" role="progressbar" aria-label="خبرة نحو المستوى التالي" aria-valuenow={xpInLevel} aria-valuemin={0} aria-valuemax={240}><span style={{ width: `${(xpInLevel / 240) * 100}%`, background: 'var(--violet)' }} /></div>
         </div>
         <section className="arena-map-grid" aria-label="مناطق التقنية" data-testid="region-map">
@@ -194,6 +194,8 @@ export function MapScreen({ player, regions, bossUnlocked, activeRegionId, sound
 
 export function ChallengeScreen({ player, regionTitle, challenge, current, total, selected, removedOptions, feedback, hintText, shieldActive, toolMessage, bossMode, onAnswer, onNext, onTool, onExit }: ChallengeScreenProps) {
   const finishing = Boolean(feedback) && (current >= total || player.hearts <= 0);
+  const mode = challenge.mode ?? 'اختيار';
+  const removalBlocked = mode === 'صح/خطأ' || challenge.options.length < 3;
   const answeredCount = feedback ? current : Math.max(0, current - 1);
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -231,7 +233,7 @@ export function ChallengeScreen({ player, regionTitle, challenge, current, total
       <div className="arena-shell arena-challenge-main">
         <header className="arena-challenge-top"><button className="arena-button arena-button-quiet" onClick={onExit} data-testid="button-exit-challenge"><ArrowRight size={17} /> الخريطة</button><Brand label={bossMode ? 'التحدي الكبير' : regionTitle} /><span className="arena-hearts" aria-label={`${player.hearts} قلوب متبقية`} data-testid="status-hearts">{Array.from({ length: Math.max(0, player.hearts) }, (_, index) => <Heart key={index} size={19} fill="currentColor" />)}{player.hearts === 0 && <span className="arena-muted">لا قلوب متبقية</span>}</span></header>
         <div className="arena-question-card arena-panel">
-          <div className="arena-question-meta"><span className="arena-kicker">{challenge.mode} · {challenge.difficulty}</span><span data-testid="text-challenge-progress">التحدي {current} من {total}</span></div>
+          <div className="arena-question-meta"><span className="arena-kicker">{mode} · {challenge.difficulty}</span><span data-testid="text-challenge-progress">التحدي {current} من {total}</span></div>
           <div className="arena-progress" role="progressbar" aria-label="تقدم التحديات" aria-valuenow={answeredCount} aria-valuemin={0} aria-valuemax={total}><span style={{ width: `${total ? Math.min(100, answeredCount / total * 100) : 0}%`, background: 'var(--blue)' }} /></div>
           <h1 className="arena-question" data-testid="text-challenge-prompt">{challenge.prompt}</h1>
           {(hintText || shieldActive || toolMessage) && <aside className="arena-feedback is-good" role="status" data-testid="challenge-tool-status">
@@ -242,7 +244,7 @@ export function ChallengeScreen({ player, regionTitle, challenge, current, total
               {toolMessage && <p data-testid="text-tool-message">{toolMessage}</p>}
             </div>
           </aside>}
-          <div className="arena-options" role="group" aria-label="خيارات الإجابة" data-testid="challenge-options">
+          <div className={`arena-options${challenge.options.length === 2 ? ' is-pair' : ''}`} role="group" aria-label="خيارات الإجابة" data-testid="challenge-options">
             {challenge.options.map((option, index) => {
               const isCorrect = feedback && index === challenge.answer;
               const wrongSelected = feedback && selected === index && !feedback.correct;
@@ -250,8 +252,11 @@ export function ChallengeScreen({ player, regionTitle, challenge, current, total
             })}
           </div>
           {feedback && <section className={`arena-feedback ${feedback.correct ? 'is-good' : 'is-bad'}`} role="status" data-testid="challenge-feedback"><span>{feedback.correct ? <CheckCircle2 size={22} color="var(--green)" /> : <BookOpen size={22} color="var(--amber)" />}</span><div><h2 className="arena-feedback-title">{feedback.correct ? (feedback.points > 0 ? `إجابة موفقة! +${feedback.points} نقطة` : 'إجابة موفقة! لم تُضف نقاطاً في هذه المحاولة.') : `الإجابة الصحيحة: ${feedback.correctAnswer}`}</h2><p>{feedback.explanation}</p><small className="arena-muted">+{feedback.xp} خبرة · {challenge.skill}</small></div></section>}
-          <div className="arena-tool-row" aria-label="أدوات المساعدة">{toolDetails.map((tool) => <button key={tool.id} className="arena-tool" type="button" disabled={tool.count <= 0 || !!feedback || (tool.id === 'heart' && player.hearts >= 5) || (tool.id === 'shield' && Boolean(shieldActive)) || (tool.id === 'hint' && Boolean(hintText))} onClick={() => onTool(tool.id)} data-testid={`button-tool-${tool.id}`}>{tool.icon}{tool.label}<span aria-label={`المتبقي ${tool.count}`}>×{tool.count}</span></button>)}</div>
-          <div className="arena-bottom-actions"><span className="arena-muted">مهارة: {challenge.skill}</span>{feedback ? <button type="button" className="arena-button arena-button-primary" onClick={onNext} data-testid="button-next-challenge">{finishing ? 'عرض النتائج' : 'التحدي التالي'} <ArrowLeft size={17} /></button> : <span className="arena-muted">اختر إجابة للمتابعة · الأرقام 1 إلى 4</span>}</div>
+          <div className="arena-tool-row" aria-label="أدوات المساعدة">{toolDetails.map((tool) => {
+            const blockedRemove = tool.id === 'remove' && removalBlocked;
+            return <button key={tool.id} className="arena-tool" type="button" title={blockedRemove ? 'غير متاح في سؤال صح أو خطأ حتى لا تنكشف الإجابة' : undefined} disabled={tool.count <= 0 || !!feedback || blockedRemove || (tool.id === 'heart' && player.hearts >= 5) || (tool.id === 'shield' && Boolean(shieldActive)) || (tool.id === 'hint' && Boolean(hintText))} onClick={() => onTool(tool.id)} data-testid={`button-tool-${tool.id}`}>{tool.icon}{tool.label}<span aria-label={`المتبقي ${tool.count}`}>×{tool.count}</span></button>;
+          })}</div>
+          <div className="arena-bottom-actions"><span className="arena-muted">مهارة: {challenge.skill}</span>{feedback ? <button type="button" className="arena-button arena-button-primary" onClick={onNext} data-testid="button-next-challenge">{finishing ? 'عرض النتائج' : 'التحدي التالي'} <ArrowLeft size={17} /></button> : <span className="arena-muted">اختر إجابة للمتابعة · الأرقام 1 إلى {challenge.options.length}</span>}</div>
         </div>
       </div>
     </main>

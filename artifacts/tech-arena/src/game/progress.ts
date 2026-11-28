@@ -323,7 +323,10 @@ function regionIsMastered(game: GameSave, regionId: string): boolean {
 export function getRegionProgress(game: GameSave): RegionProgress[] {
   return REGIONS.map((region, index) => {
     const stats = masteryForRegion(game, region.id);
-    const unlocked = index === 0 || regionIsMastered(game, REGIONS[index - 1].id);
+    const unlocked =
+      index === 0 ||
+      region.id === 'scratch' ||
+      regionIsMastered(game, REGIONS[index - 1].id);
     let status: RegionProgress['status'] = 'مغلقة';
     if (unlocked) {
       if (stats.attempted >= QUESTIONS_GATE && stats.mastery >= MASTERY_GATE) {
@@ -605,6 +608,15 @@ export function useTool(game: GameSave, tool: ToolId): GameSave {
   }
 
   if (tool === 'remove') {
+    if (question.mode === 'صح/خطأ' || question.options.length < 3) {
+      return {
+        ...game,
+        activeRound: {
+          ...round,
+          toolMessage: 'حذف الخيار غير متاح في سؤال صح أو خطأ حتى لا تنكشف الإجابة.',
+        },
+      };
+    }
     if (resources.remove < 1) {
       return {
         ...game,

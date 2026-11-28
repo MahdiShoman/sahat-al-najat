@@ -1,4 +1,12 @@
 import type { Challenge, Difficulty, Region } from './ui-contract';
+import {
+  BINARY_EXTRA,
+  ELECTRONICS_EXTRA,
+  PORTS_EXTRA,
+  SAFETY_EXTRA,
+  SCRATCH_EXTRA,
+  WHEELS_EXTRA,
+} from './curriculum-extra';
 
 type ChallengeSeed = Omit<Challenge, 'id' | 'zoneId' | 'explanation' | 'hint'> & {
   explanation?: string;
@@ -230,6 +238,7 @@ export const REGIONS: Region[] = [
           'ترتيب خطوات',
         ),
       ),
+      ...WHEELS_EXTRA,
     ],
   },
   {
@@ -415,6 +424,7 @@ export const REGIONS: Region[] = [
           'البديل الآمن هو تحليل الرسم أو البطاقات، لا إجراء تجربة كهربائية بلا إشراف.',
         ),
       ),
+      ...ELECTRONICS_EXTRA,
     ],
   },
   {
@@ -597,6 +607,7 @@ export const REGIONS: Region[] = [
           'ترتيب خطوات',
         ),
       ),
+      ...BINARY_EXTRA,
     ],
   },
   {
@@ -783,6 +794,7 @@ export const REGIONS: Region[] = [
           'تحليل موقف',
         ),
       ),
+      ...PORTS_EXTRA,
     ],
   },
   {
@@ -972,6 +984,7 @@ export const REGIONS: Region[] = [
           'ترتيب خطوات',
         ),
       ),
+      ...SAFETY_EXTRA,
     ],
   },
   {
@@ -1330,6 +1343,7 @@ export const REGIONS: Region[] = [
           'تتبع برنامج',
         ),
       ),
+      ...SCRATCH_EXTRA,
     ],
   },
 ];

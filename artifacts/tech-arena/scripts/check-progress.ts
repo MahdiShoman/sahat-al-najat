@@ -19,7 +19,7 @@ import {
   useTool,
   type GameSave,
 } from '../src/game/progress.ts';
-import { BOSS_CHALLENGES, REGIONS } from '../src/game/curriculum.ts';
+import { BOSS_CHALLENGES, REGIONS, TRAINING_CHALLENGES } from '../src/game/curriculum.ts';
 
 const memory = new Map<string, string>();
 Object.assign(globalThis, {
@@ -121,6 +121,13 @@ assert.equal(repeated.player.score, cleared.player.score, 'a question already an
 const locked = startRegion(createGame('ليان'), REGIONS[1].id);
 assert.equal(locked.screen, 'welcome', 'a locked region does not open');
 assert.equal(isBossUnlocked(createGame('ليان')), false);
+assert.equal(
+  getRegionProgress(createGame('ليان')).find((region) => region.regionId === 'scratch')?.status,
+  'متاحة',
+);
+const scratchRound = startRegion(createGame('ليان'), 'scratch');
+assert.equal(scratchRound.screen, 'challenge');
+assert.equal(scratchRound.activeRound?.regionId, 'scratch');
 
 let mastered = createGame('ليان');
 for (const region of REGIONS) {
@@ -228,5 +235,86 @@ const kept = recordScore({
   lastResult: scored.lastResult,
 });
 assert.equal(kept.find((entry) => entry.name === 'ليان')?.score, scored.player.score);
+
+const wheelsRegion = REGIONS.find((region) => region.id === 'wheels');
+assert.ok(wheelsRegion);
+assert.equal(
+  wheelsRegion.challenges[0].prompt,
+  'أي وصف يفسر فائدة العجلة في نقل صندوق على الأرض؟',
+);
+assert.equal(wheelsRegion.challenges[0].id, 'wheels-01');
+assert.deepEqual(
+  REGIONS.map((region) => region.challenges.length),
+  [21, 23, 23, 23, 25, 42],
+);
+assert.equal(TRAINING_CHALLENGES.length, 3);
+assert.equal(BOSS_CHALLENGES.length, 10);
+assert.ok(TRAINING_CHALLENGES.every((question) => question.zoneId === 'training'));
+assert.ok(BOSS_CHALLENGES.every((question) => question.zoneId === 'boss'));
+
+const regionQuestions = REGIONS.flatMap((region) => region.challenges);
+assert.equal(regionQuestions.filter((question) => question.mode === 'صح/خطأ').length, 18);
+assert.equal(regionQuestions.filter((question) => question.mode === 'أكمل').length, 17);
+const byteBlank = regionQuestions.find((question) => question.id === 'binary-20');
+assert.equal(byteBlank?.options[byteBlank.answer], '8');
+assert.notEqual(byteBlank?.answer, 0);
+
+const mixedRound = startRegion(createGame('ليان'), 'wheels');
+for (const question of mixedRound.activeRound?.questions ?? []) {
+  const source = wheelsRegion.challenges.find((item) => item.id === question.id);
+  assert.ok(source);
+  assert.equal(question.options[question.answer], source.options[source.answer]);
+  assert.equal(question.options.length, source.options.length);
+}
+
+const trueFalse = regionQuestions.find((question) => question.id === 'wheels-16');
+assert.equal(trueFalse?.mode, 'صح/خطأ');
+assert.equal(trueFalse?.options.length, 2);
+assert.equal(trueFalse && trueFalse.options[trueFalse.answer], 'صح');
+const trueFalseGame = {
+  ...createGame('ليان'),
+  screen: 'challenge' as const,
+  activeRound: {
+    kind: 'region' as const,
+    regionId: 'wheels',
+    regionTitle: 'عالم من عجلات',
+    questions: [trueFalse!],
+    index: 0,
+    correct: 0,
+    wrong: 0,
+    hearts: 5,
+    removedOptions: [],
+    shieldActive: false,
+  },
+};
+const removalBlocked = useTool(trueFalseGame, 'remove');
+assert.equal(removalBlocked.player.resources.remove, 2);
+assert.match(removalBlocked.activeRound?.toolMessage ?? '', /صح أو خطأ/);
+assert.equal(removalBlocked.activeRound?.removedOptions.length, 0);
+const hintedTrueFalse = useTool(trueFalseGame, 'hint');
+assert.equal(hintedTrueFalse.player.resources.hint, 2);
+assert.equal(hintedTrueFalse.activeRound?.hintText, trueFalse?.hint);
+const correctTrueFalse = answerCurrent(trueFalseGame, trueFalse!.answer);
+assert.equal(correctTrueFalse.activeRound?.hearts, 5);
+assert.equal(correctTrueFalse.player.score, 100);
+assert.equal(correctTrueFalse.player.xp, 50);
+const wrongTrueFalse = answerCurrent(trueFalseGame, trueFalse!.answer === 0 ? 1 : 0);
+assert.equal(wrongTrueFalse.activeRound?.hearts, 4);
+assert.equal(wrongTrueFalse.player.score, 0);
+
+const fillBlank = regionQuestions.find((question) => question.id === 'wheels-17');
+assert.equal(fillBlank?.mode, 'أكمل');
+assert.equal(fillBlank?.options.length, 4);
+assert.equal(fillBlank && fillBlank.options[fillBlank.answer], 'المهمة');
+const fillGame = {
+  ...trueFalseGame,
+  activeRound: { ...trueFalseGame.activeRound, questions: [fillBlank!] },
+};
+assert.equal(answerCurrent(fillGame, fillBlank!.answer).activeRound?.feedback?.correct, true);
+assert.equal(
+  answerCurrent(fillGame, fillBlank!.answer === 0 ? 1 : 0).activeRound?.feedback?.correct,
+  false,
+);
+assert.equal(useTool(fillGame, 'remove').player.resources.remove, 1);
 
 console.log('progress checks passed');
